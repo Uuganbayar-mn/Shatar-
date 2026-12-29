@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Цодгор хүүгийн шатар</title>
+<style>
+:root{--bg:#f6efe2;--card:#fffaf0;--ink:#3b2a1a;--line:#d9c8a9;--accent:#b4461f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 system-ui,sans-serif}
+main{max-width:480px;margin:0 auto;padding:12px}
+h1{font-size:24px;text-align:center;margin:4px 0 10px}
+button{font:inherit;font-weight:600;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px;min-height:50px;cursor:pointer}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;min-height:96px}
+#board{display:grid;grid-template-columns:repeat(8,1fr);border:3px solid #7a5a34}
+#board button{aspect-ratio:1;min-height:0;min-width:0;padding:0;border:0;border-radius:0;background:#f0d9b5;font:min(10.5vw,48px)/1 "Segoe UI Symbol","Noto Sans Symbols2","DejaVu Sans",serif;overflow:hidden}
+#board button.d{background:#b58863}
+#board button.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000}
+#board button.b{color:#111}
+#board button.sel{background:#8fd17a}
+#board button.hint{box-shadow:inset 0 0 0 5px #1c7ed6}
+.row{display:flex;gap:8px;margin-top:10px}.row button{flex:1}
+</style>
+</head>
+<body>
+<main>
+<h1>♞ Цодгор хүүгийн шатар</h1>
+<div id="list"></div>
+<div class="card" id="msg" aria-live="polite"></div>
+<div id="board"></div>
+<div class="row"><button id="hint">💡 Зааж өг</button><button id="again">↺ Дахин</button><button id="next">Дараагийнх →</button></div>
+</main>
+<script>
+const LESSONS=[{"name": "1. Эхлэл", "intro": "Төвөө эзэл: ноёны өмнөх хүүг 2 нүд урагшлуул.", "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "side": "w", "steps": [{"say": "Ноёны өмнөх хүүг 2 нүд урагшлуул.", "ok": [{"m": "e2e4"}], "reply": "e7e5"}, {"say": "Мориоо гаргаж, төвийн хүүг дайр.", "ok": [{"m": "g1f3"}], "reply": "b8c6"}, {"say": "Тэмээгээ гарга.", "ok": [{"m": "f1c4"}], "reply": "f8c5"}, {"say": "Ноёноо нуу: сэлгээ хий (ноёныг 2 нүд баруун тийш).", "ok": [{"m": "e1g1"}], "reply": "g8f6"}, {"say": "Бэрсний өмнөх хүүг 1 нүд урагшлуул.", "ok": [{"m": "d2d3"}]}], "win": "Дүрсүүд чинь гарч, ноён чинь аюулгүй боллоо."}, {"name": "2. 4 нүүдлийн мад", "intro": "Эхлээд ноёны хүүгээ 2 нүд урагшлуул.", "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "side": "w", "steps": [{"say": "Ноёны хүүг 2 нүд урагшлуул.", "ok": [{"m": "e2e4"}], "reply": "e7e5"}, {"say": "Тэмээгээ f7 нүд рүү харуул (c4).", "ok": [{"m": "f1c4"}], "reply": "b8c6"}, {"say": "Бэрсээ бас f7 рүү харуул (h5).", "ok": [{"m": "d1h5"}], "reply": "g8f6"}, {"say": "Одоо мад тавь!", "ok": [{"m": "h5f7"}]}], "win": "Мад! Гэхдээ өрсөлдөгч хамгаалвал бэрсээ эрт гаргасан чинь аюултай."}, {"name": "3. Мадаас хамгаал", "intro": "Чи хараар тоглоно. Цагаан бэрс, тэмээ хоёр f7-г онилж байна. Яаж хамгаалах вэ?", "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3", "side": "b", "steps": [{"say": "Бэрсийг хөөж, f7-г хамгаал.", "ok": [{"m": "g7g6"}, {"m": "d8e7", "end": "Бэрсээрээ хамгаалсан нь бас зөв."}], "reply": "h5f3"}, {"say": "Цагаан бэрс дахиад f7-г харж байна. Мориороо зам хаа.", "ok": [{"m": "g8f6"}]}], "win": "Мад болохгүй. Маш сайн хамгааллаа!"}, {"name": "4. Морины сэрээ", "intro": "Мориороо ноён, тэрэг хоёрыг зэрэг дайр.", "fen": "r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1", "side": "w", "steps": [{"say": "Мориороо ноён, тэрэг хоёрыг зэрэг дайр.", "ok": [{"m": "b5c7"}], "reply": "e8d7"}, {"say": "Одоо тэргийг нь ид.", "ok": [{"m": "c7a8"}]}], "win": "Тэрэг хожлоо!"}, {"name": "5. Сүүлчийн эгнээ", "intro": "Хар ноён хүүнүүдийнхээ ард хаагдсан. Нэг нүүдлээр мад тавь.", "fen": "6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1", "side": "w", "steps": [{"say": "Хар ноён хүүнүүдийнхээ ард хаагдсан. Нэг нүүдлээр мад тавь.", "ok": [{"m": "e1e8"}]}], "win": "Мад!"}, {"name": "6. Шат мад", "intro": "Хоёр тэргээр шат шиг шахаж, 2 нүүдлээр мад тавь.", "fen": "8/4k3/R7/8/8/8/8/1R4K1 w - - 0 1", "side": "w", "steps": [{"say": "Нэг тэргээр 7-р эгнээнд шалах.", "ok": [{"m": "b1b7"}], "reply": "e7d8"}, {"say": "Нөгөө тэргээрээ мад тавь.", "ok": [{"m": "a6a8"}]}], "win": "Шат мад!"}, {"name": "7. Бэрсээр мад", "intro": "Ноён чинь тусална. Нэг нүүдлээр мад тавь.", "fen": "6k1/8/6K1/8/8/8/8/Q7 w - - 0 1", "side": "w", "steps": [{"say": "Ноён чинь тусална. Нэг нүүдлээр мад тавь.", "ok": [{"m": "a1a8"}, {"m": "a1g7"}]}], "win": "Мад!"}, {"name": "8. Үнэгүй бэрс", "intro": "Өрсөлдөгчийн аль дүрс хамгаалалтгүй байна вэ?", "fen": "4k3/8/8/3q4/8/2N5/8/4K3 w - - 0 1", "side": "w", "steps": [{"say": "Хамгаалалтгүй том дүрсийг ид.", "ok": [{"m": "c3d5"}]}], "win": "Бэрс хожлоо! Нүүхийн өмнө үргэлж ингэж хар."}];
+const G={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}, N={k:'ноён',q:'бэрс',r:'тэрэг',b:'тэмээ',n:'морь',p:'хүү'};
+const $=s=>document.querySelector(s);
+let done=new Set();try{done=new Set(JSON.parse(localStorage.getItem('chess-done'))||[])}catch(e){}
+let cur=0,pos,i,sel,hint,busy,timer,end;
+function parse(fen){const p={};fen.split(' ')[0].split('/').forEach((row,r)=>{let f=0;for(const c of row){if(c>'0'&&c<'9')f+=+c;else p['abcdefgh'[f++]+(8-r)]=c}});return p}
+function list(){$('#list').innerHTML=LESSONS.map((l,n)=>`<button data-n="${n}" class="${n===cur?'on':''}">${done.has(n)?'⭐ ':''}${l.name}</button>`).join('')}
+function draw(){
+ const L=LESSONS[cur],flip=L.side==='b';let h='';
+ for(let r=0;r<8;r++)for(let f=0;f<8;f++){
+  const file=flip?7-f:f,rank=flip?r+1:8-r,s='abcdefgh'[file]+rank,c=pos[s];
+  h+=`<button data-s="${s}" aria-label="${s}${c?' '+N[c.toLowerCase()]:''}" class="${(file+rank)%2?'d':''} ${c?(c<='Z'?'w':'b'):''} ${sel===s?'sel':''} ${hint.includes(s)?'hint':''}">${c?G[c.toLowerCase()]+'\uFE0E':''}</button>`}
+ $('#board').innerHTML=h;
+}
+const say=t=>$('#msg').innerHTML=t;
+function load(n){clearTimeout(timer);cur=n;const L=LESSONS[n];pos=parse(L.fen);i=0;sel=null;hint=[];busy=false;end=false;list();draw();say(`<b>${L.name}</b><br>${L.intro}`)}
+function move(m){const a=m.slice(0,2),b=m.slice(2,4),p=pos[a];pos[b]=p;delete pos[a];
+ if(p.toLowerCase()==='k'&&Math.abs(a.charCodeAt(0)-b.charCodeAt(0))===2){const r=a[1],k=b[0]==='g';pos[(k?'f':'d')+r]=pos[(k?'h':'a')+r];delete pos[(k?'h':'a')+r]}}
+function finish(t){end=true;done.add(cur);try{localStorage.setItem('chess-done',JSON.stringify([...done]))}catch(e){}list();say(`<b>⭐ Гоё байна!</b><br>${t}`)}
+$('#board').onclick=e=>{
+ const b=e.target.closest('[data-s]');if(!b||busy||end)return;
+ const s=b.dataset.s,L=LESSONS[cur],c=pos[s];
+ if(c&&(c<='Z'?'w':'b')===L.side){sel=sel===s?null:s;draw();return}
+ if(!sel)return;
+ const m=sel+s,step=L.steps[i],hit=step.ok.find(o=>o.m===m);sel=null;
+ if(!hit){draw();say('<b>Дахиад бод 🙂</b><br>'+step.say);return}
+ move(m);hint=[];i++;draw();
+ if(hit.end||i>=L.steps.length){finish(hit.end||L.win);return}
+ busy=true;say('<b>Зөв!</b>');
+ timer=setTimeout(()=>{move(step.reply);busy=false;draw();say(`<b>Зөв!</b> ${L.steps[i].say}`)},700);
+};
+$('#list').onclick=e=>{const b=e.target.closest('[data-n]');if(b)load(+b.dataset.n)};
+$('#hint').onclick=()=>{if(busy||end)return;const m=LESSONS[cur].steps[i].ok[0].m;hint=[m.slice(0,2),m.slice(2)];draw()};
+$('#again').onclick=()=>load(cur);
+$('#next').onclick=()=>load((cur+1)%LESSONS.length);
+load(0);
+</script>
+</body>
+</html>
